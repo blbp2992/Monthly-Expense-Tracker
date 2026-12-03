@@ -7,7 +7,7 @@ const sg = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Singapore', year: 'numeric', month: '2-digit', day: '2-digit'
 });
 
-function singaporeDate(date) {
+export function singaporeDate(date = new Date()) {
   const parts = Object.fromEntries(sg.formatToParts(date).map(({ type, value }) => [type, value]));
   return `${parts.year}-${parts.month}-${parts.day}`;
 }
@@ -66,7 +66,14 @@ export async function parseSpendeeCSV(csv) {
     const signature = JSON.stringify([time, wallet, type, category, cents, currency, (row.Note ?? '').trim()]);
     const occurrence = (seen.get(signature) ?? 0) + 1;
     seen.set(signature, occurrence);
-    return { id: await hash(`${signature}:${occurrence}`), date, type, category, cents };
+    return {
+      id: await hash(`${signature}:${occurrence}`), date, type, category, cents,
+      details: {
+        time, wallet, currency, signedCents: amount[1] === '-' ? -cents : cents,
+        note: String(row.Note ?? '').trim(), labels: String(row.Labels ?? '').trim(),
+        author: String(row.Author ?? '').trim()
+      }
+    };
   }));
 }
 
@@ -77,6 +84,52 @@ export function newSpendeeRows(existing, incoming) {
     seen.add(id);
     return true;
   });
+}
+
+// Existing exports used the same IDs, but stored only spending summary fields.
+export function planSpendeeImport(existing, incoming) {
+  const additions = newSpendeeRows(existing, incoming);
+  const incomingById = new Map(incoming.map((row) => [row.id, row]));
+  let enriched = 0;
+  const retained = existing.map((row) => {
+    const details = incomingById.get(row.id)?.details;
+    if (!details || row.details) return row;
+    enriched += 1;
+    return { ...row, details };
+  });
+  return { rows: [...retained, ...additions], added: additions.length, enriched };
+}
+
+export function createPersonalExpense({ amount, date, category, wallet = '', note = '', labels = '' }, id = null) {
+  const m = /^(\d+)(?:[.,](\d{1,2}))?$/.exec(String(amount).trim());
+  const cents = m ? Number(m[1]) * 100 + Number((m[2] ?? '').padEnd(2, '0')) : 0;
+  if (!Number.isSafeInteger(cents) || cents <= 0) throw new Error('Enter an amount greater than zero, with up to two decimal places.');
+  const cleanDate = String(date).trim();
+  const parsed = new Date(cleanDate + 'T00:00:00Z');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(cleanDate) || !Number.isFinite(parsed.getTime()) ||
+      parsed.toISOString().slice(0, 10) !== cleanDate) throw new Error('Choose a valid date.');
+  const cat = String(category).trim();
+  if (!cat || cat.length > 80) throw new Error('Choose or enter a category of up to 80 characters.');
+  return {
+    id: id ?? `manual-${globalThis.crypto.randomUUID()}`, date: cleanDate, category: cat,
+    type: 'expense', cents,
+    details: { time: null, currency: 'SGD', signedCents: -cents, wallet: String(wallet).trim(),
+      note: String(note).trim(), labels: String(labels).trim(), author: '', source: 'manual' }
+  };
+}
+
+export function filterPersonalRecords(rows, { month, category = '', query = '' }) {
+  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  return rows.filter((row) => {
+    if (month && !row.date.startsWith(month + '-')) return false;
+    if (category && row.category !== category) return false;
+    if (!terms.length) return true;
+    const d = row.details;
+    const searchable = [row.date, row.category, row.type, d?.wallet, d?.note, d?.labels, d?.author]
+      .filter(Boolean).join(' ').toLowerCase();
+    return terms.every((term) => searchable.includes(term));
+  }).sort((a, b) => b.date.localeCompare(a.date) ||
+    (b.details?.time ?? '').localeCompare(a.details?.time ?? ''));
 }
 
 export function personalMonthSummary(rows, month) {

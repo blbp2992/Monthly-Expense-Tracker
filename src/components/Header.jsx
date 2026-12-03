@@ -34,7 +34,8 @@ export const Header = () => {
     cloudConfigured,
     cloudUser,
     cloudStatus,
-    setActiveTab
+    setActiveTab,
+    activeTab
   } = useExpense();
 
   const handleOpenAddModal = () => {
@@ -61,7 +62,7 @@ export const Header = () => {
       </div>
 
       {/* Month Navigator */}
-      <div className="month-navigator">
+      {activeTab !== 'personal' && <div className="month-navigator">
         <button
           className="month-nav-btn"
           onClick={handlePrevMonth}
@@ -89,7 +90,7 @@ export const Header = () => {
         >
           <Calendar size={15} />
         </button>
-      </div>
+      </div>}
 
       {/* Header Actions */}
       <div className="header-actions">
@@ -118,6 +119,7 @@ export const Header = () => {
           {theme === 'dark' ? <Sun size={19} /> : <Moon size={19} />}
         </button>
 
+        {activeTab !== 'personal' && <>
         {/* Import CSV / Excel File Button */}
         <button
           className="btn btn-secondary"
@@ -147,6 +149,7 @@ export const Header = () => {
           <Plus size={18} />
           <span>Add Transaction</span>
         </button>
+        </>}
       </div>
     </header>
   );

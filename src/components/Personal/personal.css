@@ -16,3 +16,19 @@
 .personal-categories { list-style: none; padding: 0; margin: 0; }
 .personal-categories li { display: flex; justify-content: space-between; gap: .6rem; padding: .6rem .1rem; border-bottom: 1px solid var(--border-subtle); overflow-wrap: anywhere; }
 .personal-categories strong { white-space: nowrap; }
+.personal-category-link { text-align: left; background: transparent; border: 0; padding: 0; color: var(--primary); font: inherit; cursor: pointer; text-decoration: underline; }
+.personal-filters input[type="search"] { padding: .45rem; max-width: 100%; color: var(--text-main); background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); }
+.personal-record { border: 1px solid var(--border-card); border-radius: var(--radius-md); padding: .65rem .8rem; overflow-wrap: anywhere; }
+.personal-record summary { display: flex; justify-content: space-between; gap: .7rem; cursor: pointer; }
+.personal-record summary > strong { white-space: nowrap; }
+.personal-record small { display: block; color: var(--text-muted); text-transform: none; }
+.personal-record dl { display: grid; grid-template-columns: minmax(5rem, 8rem) 1fr; gap: .35rem .75rem; padding: .7rem 0 0; margin: 0; }
+.personal-record dt { color: var(--text-muted); }
+.personal-record dd { margin: 0; white-space: pre-wrap; }
+.personal-add { display: grid; gap: .8rem; padding: 1rem; border: 1px solid var(--border-highlight); border-radius: var(--radius-md); background: var(--bg-surface); }
+.personal-add label { display: grid; gap: .3rem; min-width: 0; }
+.personal-add input { width: 100%; min-width: 0; padding: .65rem; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: var(--bg-input); color: var(--text-main); font-size: 1rem; }
+.personal-add input[inputmode="decimal"] { font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+.personal-add-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: .65rem; }
+.personal-record-actions { padding-top: .8rem; }
+@media (max-width: 560px) { .personal-add { padding: .8rem; } .personal-add .btn { min-height: 44px; } }
