@@ -2,10 +2,10 @@ import React from 'react';
 import { useExpense } from '../context/ExpenseContext';
 import {
   LayoutDashboard,
-  Receipt,
+  Target,
   Tags,
   ShoppingBasket,
-  List,
+  ChartNoAxesCombined,
   TrendingUp,
   Wallet,
   Settings
@@ -18,18 +18,20 @@ export const Navigation = () => {
     { id: 'dashboard', label: 'Overall Dashboard', icon: LayoutDashboard },
     { id: 'settings', label: 'Settings', icon: Settings },
     { id: 'categories', label: 'Categories', icon: Tags },
-    { id: 'analytics', label: 'Deep Analysis', icon: TrendingUp },
+    { id: 'budgets', label: 'Budgets & Bills', icon: Target },
     { id: 'groceries', label: 'Groceries Dashboard', icon: ShoppingBasket },
-    { id: 'transactions', label: 'Groceries Transactions', icon: Receipt },
+    { id: 'analytics', label: 'Groceries Analysis', icon: TrendingUp },
     { id: 'personal-dashboard', label: 'Personal Dashboard', icon: Wallet },
-    { id: 'personal-transactions', label: 'Personal Transactions', icon: List }
+    { id: 'personal-analysis', label: 'Personal Analysis', icon: ChartNoAxesCombined }
   ];
 
   return (
     <nav className="nav-bar" aria-label="Expense tracker views">
       {navItems.map((item) => {
         const Icon = item.icon;
-        const isActive = activeTab === item.id || (item.id === 'groceries' && ['budgets', 'subscriptions'].includes(activeTab));
+        const isActive = activeTab === item.id || (item.id === 'groceries' && activeTab === 'transactions') ||
+          (item.id === 'budgets' && activeTab === 'subscriptions') ||
+          (item.id === 'personal-dashboard' && activeTab === 'personal-transactions');
         return (
           <button
             key={item.id}

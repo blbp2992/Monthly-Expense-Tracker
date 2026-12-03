@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { forwardRef, useImperativeHandle, useMemo, useState } from 'react';
 import { CalendarDays, TrendingDown, Wallet } from 'lucide-react';
 import { useExpense } from '../../context/ExpenseContext';
 import { loadFromStorage, saveToStorage } from '../../utils/storage';
@@ -7,6 +7,7 @@ import {
   personalMonthSummary, priorMonth, singaporeDate, singaporeMonth
 } from '../../utils/spendeeImport';
 import { ENTRY_CATEGORIES, ExpenseEntrySheet } from './ExpenseEntrySheet';
+import { PersonalAnalysis } from './PersonalAnalysis';
 import './personal.css';
 
 const recordTime = new Intl.DateTimeFormat('en-SG', {
@@ -18,8 +19,9 @@ const money = (cents) => new Intl.NumberFormat('en-SG', {
   style: 'currency', currency: 'SGD'
 }).format(cents / 100);
 
-export function PersonalView({ view, onNavigate }) {
+export const PersonalView = forwardRef(function PersonalView({ view, onNavigate }, ref) {
   const isDashboard = view === 'dashboard';
+  const isAnalysis = view === 'analysis';
   const { selectedYear, selectedMonth } = useExpense();
   const dashboardMonth = `${selectedYear}-${selectedMonth}`;
   const [rows, setRows] = useState(() => {
@@ -69,6 +71,8 @@ export function PersonalView({ view, onNavigate }) {
     });
   }
 
+  useImperativeHandle(ref, () => ({ openNew: () => openExpense() }));
+
   function saveExpense(e) {
     e.preventDefault();
     setDraftError('');
@@ -88,7 +92,7 @@ export function PersonalView({ view, onNavigate }) {
       setDraft(null);
       setError('');
       const result = draft.id ? 'Personal expense updated.' : 'Personal expense added.';
-      setNotice(isDashboard && !entry.date.startsWith(dashboardMonth + '-')
+      setNotice((isDashboard || isAnalysis) && !entry.date.startsWith(dashboardMonth + '-')
         ? result + ` It appears under ${entry.date.slice(0, 7)}.`
         : result);
     } catch (err) {
@@ -117,12 +121,13 @@ export function PersonalView({ view, onNavigate }) {
     <section className="glass-panel personal-view" aria-labelledby="personal-title">
       <div className="personal-heading">
         <div>
-          <h2 id="personal-title">{isDashboard ? 'Personal Dashboard' : 'Personal Transactions'}</h2>
-          <p>{isDashboard ? 'Review monthly personal spending in SGD.' : 'Browse, search and edit individual records.'}</p>
+          <h2 id="personal-title">{isDashboard ? 'Personal Dashboard' : isAnalysis ? 'Personal Analysis' : 'Personal Transactions'}</h2>
+          <p>{isDashboard ? 'Review monthly personal spending in SGD.' : isAnalysis ? 'See what drove changes in your spending.' : 'Browse, search and edit individual records.'}</p>
         </div>
-        <div className="personal-actions">
-          <button className="btn btn-primary" type="button" onClick={() => openExpense()}>+ Add expense</button>
-        </div>
+        {(isDashboard || isAnalysis) && <button className="btn btn-secondary" onClick={() => {
+          setAllDates(true); setCategory(''); setQuery(''); setVisibleCount(PAGE_SIZE);
+          onNavigate('personal-transactions');
+        }}>View transactions</button>}
       </div>
       <p className="personal-muted">Personal records are saved only on this device.</p>
       {error && <p role="alert" className="personal-error">{error}</p>}
@@ -168,14 +173,9 @@ export function PersonalView({ view, onNavigate }) {
             ))}
           </ul>
         </>}
-        <div className="personal-actions">
-          <button className="btn btn-secondary" onClick={() => {
-            setAllDates(true); setCategory(''); setQuery(''); setVisibleCount(PAGE_SIZE);
-            onNavigate('personal-transactions');
-          }}>View personal transactions</button>
-        </div>
       </>}
-      {!isDashboard && !!rows.length && <>
+      {isAnalysis && <PersonalAnalysis rows={rows} month={dashboardMonth} />}
+      {view === 'transactions' && !!rows.length && <>
         <h3>Individual records</h3>
         {missingDetails && <p className="personal-muted">Some older records are missing details. You can fill them in under Settings → Import past Spendee records.</p>}
         <div className="personal-actions personal-filters">
@@ -225,10 +225,10 @@ export function PersonalView({ view, onNavigate }) {
         })}
         {matching.length > visibleCount && <button className="btn btn-secondary" onClick={() => setVisibleCount((n) => n + PAGE_SIZE)}>Show more records</button>}
       </>}
-      {!rows.length && <p>No personal records on this device yet. Add your first expense to get started.</p>}
+      {!isAnalysis && !rows.length && <p>No personal records on this device yet. Add your first expense to get started.</p>}
     </section>
   );
-}
+});
 
 function PersonalMetric({ title, value, Icon, tone, caption }) {
   return (

@@ -64,7 +64,7 @@ export function SpendeeImportPanel() {
   return (
     <details className="glass-panel personal-import">
       <summary><FileSpreadsheet size={18} aria-hidden="true" /> Import past Spendee records</summary>
-      <p className="personal-muted">Use this for old history only. For new purchases, use Add expense. Imported records stay on this device and do not change Groceries.</p>
+      <p className="personal-muted">Use this for old history only. For new purchases, use Add Transaction. Imported records stay on this device and do not change Groceries.</p>
       <div className="personal-actions">
         <button className="btn btn-secondary" type="button" disabled={busy} onClick={() => input.current?.click()}>
           {busy ? 'Reading CSV…' : 'Choose Spendee CSV'}

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { ExpenseProvider, useExpense } from './context/ExpenseContext';
 import { Header } from './components/Header';
 import { Navigation } from './components/Navigation';
@@ -22,11 +22,13 @@ import { UpdateBanner } from './components/UI/UpdateBanner';
 
 const MainApp = () => {
   const { activeTab, setActiveTab } = useExpense();
+  const personalEntry = useRef(null);
+  const personalView = { 'personal-dashboard': 'dashboard', 'personal-analysis': 'analysis', 'personal-transactions': 'transactions' }[activeTab];
 
   return (
     <div className="app-container">
       <main className="main-content">
-        <Header />
+        <Header onAddPersonal={() => personalEntry.current?.openNew()} />
         <Navigation />
 
         {/* Dynamic Views */}
@@ -37,17 +39,13 @@ const MainApp = () => {
             <div className="ledger-heading">
               <h2>Groceries Dashboard</h2>
               <div className="ledger-actions">
-                <button className="btn btn-secondary" onClick={() => setActiveTab('budgets')}>Monthly Budgets</button>
-                <button className="btn btn-secondary" onClick={() => setActiveTab('subscriptions')}>Recurring &amp; Bills</button>
+                <button className="btn btn-secondary" onClick={() => setActiveTab('transactions')}>View transactions</button>
               </div>
             </div>
             <SummaryCards />
             <div className="dashboard-grid">
               <ChartsSection />
               <BudgetProgress />
-            </div>
-            <div className="ledger-actions">
-              <button className="btn btn-secondary" onClick={() => setActiveTab('transactions')}>View groceries transactions</button>
             </div>
           </div>
         )}
@@ -64,18 +62,17 @@ const MainApp = () => {
         {['budgets', 'subscriptions'].includes(activeTab) && (
           <>
             <div className="ledger-actions">
-              <button className="btn btn-secondary" onClick={() => setActiveTab('groceries')}>Back to Groceries Dashboard</button>
+              <button className={`btn ${activeTab === 'budgets' ? 'btn-primary' : 'btn-secondary'}`} aria-pressed={activeTab === 'budgets'} onClick={() => setActiveTab('budgets')}>Monthly Budgets</button>
+              <button className={`btn ${activeTab === 'subscriptions' ? 'btn-primary' : 'btn-secondary'}`} aria-pressed={activeTab === 'subscriptions'} onClick={() => setActiveTab('subscriptions')}>Recurring &amp; Bills</button>
             </div>
             {activeTab === 'budgets' ? <BudgetManager /> : <RecurringTracker />}
           </>
         )}
 
 
-        {activeTab === 'analytics' && <DeepAnalytics />}
+        {activeTab === 'analytics' && <section className="ledger-page"><h2>Groceries Analysis</h2><DeepAnalytics /></section>}
 
-        {activeTab.startsWith('personal-') && (
-          <PersonalView view={activeTab === 'personal-dashboard' ? 'dashboard' : 'transactions'} onNavigate={setActiveTab} />
-        )}
+        {personalView && <PersonalView ref={personalEntry} view={personalView} onNavigate={setActiveTab} />}
 
         {activeTab === 'settings' && <SettingsView />}
       </main>

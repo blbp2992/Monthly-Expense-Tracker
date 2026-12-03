@@ -101,3 +101,5 @@
 .personal-import summary svg { display: inline-block; vertical-align: middle; margin: 0 .35rem; color: var(--primary); }
 .personal-import p { margin: .65rem 0; }
 .personal-import .personal-preview { margin-top: .65rem; }
+
+.personal-analysis { display: grid; gap: 1rem; }

@@ -17,7 +17,7 @@ import {
 import { SYNC_STATUS_LABELS } from './Settings/CloudSyncPanel';
 import { getMonthName } from '../utils/formatters';
 
-export const Header = () => {
+export const Header = ({ onAddPersonal }) => {
   const {
     theme,
     setTheme,
@@ -38,6 +38,7 @@ export const Header = () => {
     activeTab
   } = useExpense();
 
+  const personalView = activeTab.startsWith('personal-');
   const showGroceryActions = ['groceries', 'transactions', 'categories', 'analytics', 'budgets', 'subscriptions'].includes(activeTab);
 
   const handleOpenAddModal = () => {
@@ -120,6 +121,11 @@ export const Header = () => {
         >
           {theme === 'dark' ? <Sun size={19} /> : <Moon size={19} />}
         </button>
+
+        {personalView && <button type="button" className="btn btn-primary" onClick={onAddPersonal}>
+          <Plus size={18} aria-hidden="true" />
+          <span>Add Transaction</span>
+        </button>}
 
         {showGroceryActions && <>
         {/* Import CSV / Excel File Button */}
