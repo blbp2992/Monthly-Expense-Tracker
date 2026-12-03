@@ -7,6 +7,7 @@ import {
   Target,
   Repeat,
   TrendingUp,
+  Wallet,
   Settings
 } from 'lucide-react';
 
@@ -20,6 +21,7 @@ export const Navigation = () => {
     { id: 'budgets', label: 'Monthly Budgets', icon: Target },
     { id: 'subscriptions', label: 'Recurring & Bills', icon: Repeat },
     { id: 'analytics', label: 'Deep Analytics', icon: TrendingUp },
+    { id: 'personal', label: 'Personal Expenses', icon: Wallet },
     { id: 'settings', label: 'Settings & Data', icon: Settings }
   ];
 

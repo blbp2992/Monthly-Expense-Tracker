@@ -15,6 +15,7 @@ import { SettingsView } from './components/Settings/SettingsView';
 import { ReceiptScannerModal } from './components/Receipts/ReceiptScannerModal';
 import { ReceiptViewerModal } from './components/Receipts/ReceiptViewerModal';
 import { FileImportModal } from './components/Transactions/FileImportModal';
+import { PersonalView } from './components/Personal/PersonalView';
 import { ToastContainer } from './components/UI/ToastContainer';
 import { UpdateBanner } from './components/UI/UpdateBanner';
 
@@ -48,6 +49,8 @@ const MainApp = () => {
         {activeTab === 'subscriptions' && <RecurringTracker />}
 
         {activeTab === 'analytics' && <DeepAnalytics />}
+
+        {activeTab === 'personal' && <PersonalView />}
 
         {activeTab === 'settings' && <SettingsView />}
       </main>
