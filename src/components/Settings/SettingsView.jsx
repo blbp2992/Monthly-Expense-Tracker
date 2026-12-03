@@ -424,12 +424,12 @@ export const SettingsView = () => {
         <div className="panel-header">
           <div className="panel-title">
             <FileSpreadsheet size={20} color="var(--income-green)" />
-            <span>CSV & Excel Spreadsheet Hub</span>
+            <span>Groceries CSV & Excel</span>
           </div>
         </div>
 
         <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)', marginBottom: '1.25rem' }}>
-          Seamlessly import transactions from your bank statements or custom Excel/CSV files, or export your full financial history to Excel (.xlsx) and CSV (.csv).
+          Import or export grocery transactions here. To import your Spendee history, open Personal Transactions.
         </p>
 
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.85rem', marginBottom: '1rem' }}>
@@ -491,24 +491,23 @@ export const SettingsView = () => {
         <div className="panel-header">
           <div className="panel-title">
             <ShieldCheck size={20} color="var(--primary)" />
-            <span>Full System Backup & Storage</span>
+            <span>Groceries Backup & Storage</span>
           </div>
         </div>
 
         <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)', marginBottom: '1.25rem' }}>
-          All your financial data is safely stored offline in your browser local storage. You can
-          export complete JSON backups (including categories, budgets, and subscriptions), and restore them anytime.
+          The JSON backup includes grocery transactions, categories, budgets and recurring bills. It does not include Personal Expenses.
         </p>
 
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.85rem' }}>
           <button className="btn btn-secondary" onClick={handleExportBackup}>
             <Download size={16} />
-            <span>Export Full JSON Backup</span>
+            <span>Export Groceries JSON Backup</span>
           </button>
 
           <label className="btn btn-secondary" style={{ cursor: 'pointer' }}>
             <Upload size={16} />
-            <span>Restore Backup JSON</span>
+            <span>Restore Groceries JSON Backup</span>
             <input
               type="file"
               accept=".json"
