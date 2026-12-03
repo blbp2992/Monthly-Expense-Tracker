@@ -1,6 +1,7 @@
 import React from 'react';
 import { useExpense } from '../../context/ExpenseContext';
 import { formatCurrency } from '../../utils/formatters';
+import { annualDateLabel, monthlyBillEquivalent } from '../../utils/recurringBills';
 import { CategoryIcon } from '../UI/CategoryIcon';
 import { RecurringModal } from './RecurringModal';
 import {
@@ -10,7 +11,6 @@ import {
   CreditCard,
   Edit2,
   Trash2,
-  CheckCircle,
   PlusCircle
 } from 'lucide-react';
 
@@ -19,22 +19,15 @@ export const RecurringTracker = () => {
     subscriptions,
     categories,
     currency,
-    toggleSubscription,
     deleteSubscription,
     setEditingSub,
     setIsSubModalOpen,
     addTransaction,
     selectedYear,
-    selectedMonth,
-    addToast
+    selectedMonth
   } = useExpense();
 
-  const totalMonthlyCost = subscriptions
-    .filter((s) => s.active)
-    .reduce((acc, s) => {
-      const amt = Number(s.amount) || 0;
-      return acc + (s.billingCycle === 'yearly' ? amt / 12 : amt);
-    }, 0);
+  const totalMonthlyCost = subscriptions.reduce((sum, bill) => sum + monthlyBillEquivalent(bill), 0);
 
   const getCategory = (catId) => {
     return (
@@ -59,7 +52,9 @@ export const RecurringTracker = () => {
 
   // Quick Log as Transaction
   const handleLogAsTransaction = (sub) => {
-    const paddedDay = String(sub.dueDay).padStart(2, '0');
+    if (sub.billingCycle === 'yearly') return;
+    const lastDay = new Date(selectedYear, Number(selectedMonth), 0).getDate();
+    const paddedDay = String(Math.min(sub.dueDay, lastDay)).padStart(2, '0');
     const dateStr = `${selectedYear}-${selectedMonth}-${paddedDay}`;
 
     addTransaction({
@@ -95,9 +90,9 @@ export const RecurringTracker = () => {
           </button>
         </div>
 
-        <div className="metrics-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))' }}>
+        <div className="metrics-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))' }}>
           <div className="metric-card">
-            <span className="metric-title">Total Monthly Subscriptions</span>
+            <span className="metric-title">Monthly Cost Equivalent</span>
             <div className="metric-value" style={{ color: 'var(--accent-purple)' }}>
               {formatCurrency(totalMonthlyCost, currency.code, currency.symbol)}
               <span style={{ fontSize: '0.9rem', color: 'var(--text-muted)', fontWeight: 500 }}>/mo</span>
@@ -114,7 +109,7 @@ export const RecurringTracker = () => {
               <span style={{ fontSize: '0.9rem', color: 'var(--text-muted)', fontWeight: 500 }}>/yr</span>
             </div>
             <div className="metric-footer">
-              <span>Estimated yearly recurring commitment</span>
+              <span>Uses last paid prices for annual bills with renewal dates. Excludes paid-through plans with unconfirmed renewals.</span>
             </div>
           </div>
         </div>
@@ -150,6 +145,12 @@ export const RecurringTracker = () => {
           <div className="sub-grid">
             {subscriptions.map((sub) => {
               const cat = getCategory(sub.categoryId);
+              const isAnnual = sub.billingCycle === 'yearly';
+              const paidThrough = isAnnual && sub.annualDateKind === 'paid-through';
+              const dateLabel = annualDateLabel(sub.annualDate);
+              const scheduleLabel = !isAnnual ? `Due on day ${sub.dueDay}`
+                : !dateLabel ? 'Annual date not set'
+                : `${paidThrough ? 'Paid through' : 'Next renewal'}: ${dateLabel}`;
               return (
                 <div
                   key={sub.id}
@@ -185,10 +186,12 @@ export const RecurringTracker = () => {
                           fontSize: '1.1rem'
                         }}
                       >
-                        {formatCurrency(sub.amount, currency.code, currency.symbol)}
+                        {paidThrough
+                          ? new Intl.NumberFormat('en-SG', { style: 'currency', currency: sub.lastPaidCurrency || currency.code, currencyDisplay: 'code' }).format(sub.lastPaidAmount)
+                          : formatCurrency(sub.amount, currency.code, currency.symbol)}
                       </div>
                       <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'capitalize' }}>
-                        /{sub.billingCycle}
+                        {isAnnual ? 'Last paid / year' : '/monthly'}
                       </div>
                     </div>
                   </div>
@@ -207,18 +210,23 @@ export const RecurringTracker = () => {
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                       <Calendar size={14} />
-                      <span>Due on day {sub.dueDay}</span>
+                      <span>{scheduleLabel}</span>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                       <CreditCard size={14} />
                       <span style={{ textTransform: 'capitalize' }}>
-                        {sub.paymentMethod.replace('_', ' ')}
+                        {(sub.paymentMethod || 'other').replace('_', ' ')}
                       </span>
                     </div>
                   </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '0.25rem' }}>
-                    <button
+                  {isAnnual && (sub.annualNote || paidThrough) && (
+                    <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', overflowWrap: 'anywhere' }}>
+                      {paidThrough && 'Renewal date and amount unconfirmed. '}{sub.annualNote}
+                    </p>
+                  )}
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: isAnnual ? 'flex-end' : 'space-between', marginTop: '0.25rem' }}>
+                    {!isAnnual && <button
                       className="btn btn-secondary"
                       style={{ fontSize: '0.78rem', padding: '0.35rem 0.65rem', gap: '0.35rem' }}
                       title={`Add ${sub.name} to ${selectedMonth}/${selectedYear} transactions`}
@@ -226,7 +234,7 @@ export const RecurringTracker = () => {
                     >
                       <PlusCircle size={14} />
                       <span>Log to {selectedMonth}/{selectedYear}</span>
-                    </button>
+                    </button>}
 
                     <div style={{ display: 'flex', gap: '0.35rem' }}>
                       <button
