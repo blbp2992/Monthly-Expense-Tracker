@@ -38,7 +38,6 @@ export const Header = () => {
     activeTab
   } = useExpense();
 
-  const personalView = activeTab.startsWith('personal-');
   const showGroceryActions = ['groceries', 'transactions', 'categories', 'analytics', 'budgets', 'subscriptions'].includes(activeTab);
 
   const handleOpenAddModal = () => {
@@ -65,7 +64,7 @@ export const Header = () => {
       </div>
 
       {/* Month Navigator */}
-      {!personalView && activeTab !== 'settings' && <div className="month-navigator">
+      {activeTab !== 'personal-transactions' && activeTab !== 'settings' && <div className="month-navigator">
         <button
           className="month-nav-btn"
           onClick={handlePrevMonth}

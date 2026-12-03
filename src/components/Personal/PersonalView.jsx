@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { CalendarDays, TrendingDown, Wallet } from 'lucide-react';
+import { useExpense } from '../../context/ExpenseContext';
 import { loadFromStorage, saveToStorage } from '../../utils/storage';
 import {
   PERSONAL_STORAGE_KEY, createPersonalExpense, filterPersonalRecords,
@@ -19,6 +20,8 @@ const money = (cents) => new Intl.NumberFormat('en-SG', {
 
 export function PersonalView({ view, onNavigate }) {
   const isDashboard = view === 'dashboard';
+  const { selectedYear, selectedMonth } = useExpense();
+  const dashboardMonth = `${selectedYear}-${selectedMonth}`;
   const [rows, setRows] = useState(() => {
     const data = loadFromStorage(PERSONAL_STORAGE_KEY, []);
     return Array.isArray(data) ? data : [];
@@ -38,12 +41,12 @@ export function PersonalView({ view, onNavigate }) {
   ])], [rows]);
   const walletChoices = useMemo(() => [...new Set(rows.map((row) => row.details?.wallet).filter(Boolean))], [rows]);
   const months = useMemo(() => [...new Set([singaporeMonth(), ...rows.map(({ date }) => date.slice(0, 7))])].sort().reverse(), [rows]);
-  const current = personalMonthSummary(rows, month);
-  const previous = personalMonthSummary(rows, priorMonth(month));
+  const current = personalMonthSummary(rows, dashboardMonth);
+  const previous = personalMonthSummary(rows, priorMonth(dashboardMonth));
   const matching = useMemo(() => filterPersonalRecords(rows, {
     month: allDates ? '' : month, category, query
   }), [rows, allDates, month, category, query]);
-  const recent = useMemo(() => filterPersonalRecords(rows, { month }).slice(0, 3), [rows, month]);
+  const recent = useMemo(() => filterPersonalRecords(rows, { month: dashboardMonth }).slice(0, 3), [rows, dashboardMonth]);
   const missingDetails = rows.some((row) => !row.details);
   const categoryOptions = useMemo(() => [...new Set(rows
     .filter((row) => allDates || row.date.startsWith(month + '-'))
@@ -84,7 +87,10 @@ export function PersonalView({ view, onNavigate }) {
       setQuery('');
       setDraft(null);
       setError('');
-      setNotice(draft.id ? 'Personal expense updated.' : 'Personal expense added. Grocery records were not changed.');
+      const result = draft.id ? 'Personal expense updated.' : 'Personal expense added.';
+      setNotice(isDashboard && !entry.date.startsWith(dashboardMonth + '-')
+        ? result + ` It appears under ${entry.date.slice(0, 7)}.`
+        : result);
     } catch (err) {
       setDraftError(err instanceof Error ? err.message : 'Could not save this expense.');
     }
@@ -105,23 +111,6 @@ export function PersonalView({ view, onNavigate }) {
     setRows(next);
     if (draft?.id === row.id) setDraft(null);
     setNotice('Personal expense deleted.');
-  }
-
-  async function copySummary() {
-    const lines = [
-      `Personal spending | ${month} | SGD`,
-      `Spending: ${money(current.expense)}; income recorded in export: ${money(current.income)}`,
-      ...(previous.count ? [`Previous month (${priorMonth(month)}): ${money(previous.expense)} spending`] : []),
-      ...current.categories.map(([name, cents]) => `${name}: ${money(cents)}`),
-      'Personal records only. Transfers excluded. No groceries or subscription forecast added.'
-    ];
-    try {
-      await navigator.clipboard.writeText(lines.join('\n'));
-      setError('');
-      setNotice('Category totals copied. No transaction notes or wallet details were included.');
-    } catch {
-      setError('This browser did not allow clipboard access. You can still select and copy the visible totals.');
-    }
   }
 
   return (
@@ -145,12 +134,6 @@ export function PersonalView({ view, onNavigate }) {
         />
       )}
       {isDashboard && !!rows.length && <>
-        <div className="personal-actions">
-          <label>Month <select value={month} onChange={(e) => changeMonth(e.target.value)}>
-            {months.map((m) => <option key={m} value={m}>{m}</option>)}
-          </select></label>
-          <button className="btn btn-secondary" onClick={copySummary} disabled={!current.count}>Copy summary for Puff</button>
-        </div>
         <div className="metrics-grid personal-metrics">
           <PersonalMetric title="Personal spending" value={current.count ? money(current.expense) : 'No records'} Icon={TrendingDown} tone="expense" caption="Selected month" />
           <PersonalMetric title="Previous month" value={previous.count ? money(previous.expense) : 'No records'} Icon={CalendarDays} tone="allowance" caption="Spending" />
@@ -162,7 +145,7 @@ export function PersonalView({ view, onNavigate }) {
             {current.categories.map(([name, cents]) => (
               <li key={name}>
                 <button type="button" className="personal-category-link" onClick={() => {
-                  setAllDates(false); setCategory(name); setQuery(''); setVisibleCount(PAGE_SIZE);
+                  setMonth(dashboardMonth); setAllDates(false); setCategory(name); setQuery(''); setVisibleCount(PAGE_SIZE);
                   onNavigate('personal-transactions');
                 }}>{name}</button>
                 <strong>{money(cents)}</strong>
