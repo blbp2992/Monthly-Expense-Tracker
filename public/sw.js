@@ -25,7 +25,7 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((cacheNames) => {
       return Promise.all(
         cacheNames
-          .filter((name) => name !== CACHE_NAME)
+          .filter((name) => name !== CACHE_NAME && /^(expenses|expanses)-tracker-v[0-9]+$/.test(name))
           .map((name) => caches.delete(name))
       );
     })
