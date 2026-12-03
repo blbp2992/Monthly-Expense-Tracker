@@ -366,16 +366,15 @@ button, input, select, textarea {
 
 /* Nav Tabs Bar */
 .nav-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
   gap: 0.5rem;
   background: var(--glass-bg);
   padding: 0.35rem;
   border-radius: var(--radius-lg);
   border: 1px solid var(--border-subtle);
-  width: fit-content;
-  max-width: 100%;
+  width: min(100%, 36rem);
 }
 
 .nav-tab {
@@ -389,6 +388,8 @@ button, input, select, textarea {
   color: var(--text-muted);
   font-weight: 600;
   font-size: 0.88rem;
+  text-align: left;
+  min-width: 0;
   cursor: pointer;
   transition: all var(--transition-normal);
 }
@@ -402,6 +403,24 @@ button, input, select, textarea {
   color: #ffffff;
   box-shadow: 0 4px 12px var(--primary-glow);
 }
+
+.ledger-heading, .ledger-actions { display: flex; align-items: center; gap: .65rem; flex-wrap: wrap; }
+.ledger-heading { justify-content: space-between; }
+.ledger-heading p, .overall-note { color: var(--text-muted); font-size: .88rem; }
+.ledger-page, .overall-view { display: grid; gap: 1rem; }
+.overall-ledgers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(.4rem, 2vw, 1rem); }
+.overall-ledger {
+  display: grid; text-align: left; align-content: start; gap: .35rem; cursor: pointer;
+  min-width: 0; overflow-wrap: anywhere; padding: clamp(.55rem, 3vw, 1.2rem);
+  background: var(--bg-input); color: var(--text-main);
+  border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
+}
+.overall-groceries svg { color: var(--income-green); }
+.overall-personal svg { color: var(--primary); }
+.overall-ledger strong { font-size: clamp(1rem, 4vw, 1.75rem); font-variant-numeric: tabular-nums; }
+.overall-ledger small { color: var(--text-muted); }
+.overall-ledger:hover { border-color: var(--primary); }
+.nav-tab:focus-visible, .overall-ledger:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 
 /* Metric Cards Grid */
 .metrics-grid {

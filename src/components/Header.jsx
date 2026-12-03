@@ -38,6 +38,9 @@ export const Header = () => {
     activeTab
   } = useExpense();
 
+  const personalView = activeTab.startsWith('personal-');
+  const showGroceryActions = ['groceries', 'transactions', 'categories', 'analytics', 'budgets', 'subscriptions'].includes(activeTab);
+
   const handleOpenAddModal = () => {
     setEditingTx(null);
     setIsTxModalOpen(true);
@@ -57,12 +60,12 @@ export const Header = () => {
         </div>
         <div>
           <div className="app-title">Expenses Tracker</div>
-          <div className="app-subtitle">Personal Monthly Expense Tracker</div>
+          <div className="app-subtitle">Personal spending and helper groceries</div>
         </div>
       </div>
 
       {/* Month Navigator */}
-      {activeTab !== 'personal' && <div className="month-navigator">
+      {!personalView && activeTab !== 'settings' && <div className="month-navigator">
         <button
           className="month-nav-btn"
           onClick={handlePrevMonth}
@@ -119,7 +122,7 @@ export const Header = () => {
           {theme === 'dark' ? <Sun size={19} /> : <Moon size={19} />}
         </button>
 
-        {activeTab !== 'personal' && <>
+        {showGroceryActions && <>
         {/* Import CSV / Excel File Button */}
         <button
           className="btn btn-secondary"
