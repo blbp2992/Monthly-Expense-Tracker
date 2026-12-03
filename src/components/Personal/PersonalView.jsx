@@ -4,13 +4,13 @@ import {
   MAX_SPENDEE_BYTES, PERSONAL_STORAGE_KEY, createPersonalExpense, filterPersonalRecords, parseSpendeeCSV, planSpendeeImport,
   personalMonthSummary, priorMonth, singaporeDate, singaporeMonth
 } from '../../utils/spendeeImport';
+import { ENTRY_CATEGORIES, ExpenseEntrySheet } from './ExpenseEntrySheet';
 import './personal.css';
 
 const recordTime = new Intl.DateTimeFormat('en-SG', {
   timeZone: 'Asia/Singapore', hour: 'numeric', minute: '2-digit'
 });
 const PAGE_SIZE = 40;
-const DEFAULT_PERSONAL_CATEGORIES = ['Food & Drink', 'Shopping', 'Transport', 'Bills & Fees', 'Groceries', 'Entertainment'];
 
 const money = (cents) => new Intl.NumberFormat('en-SG', {
   style: 'currency', currency: 'SGD'
@@ -35,10 +35,9 @@ export function PersonalView() {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [draft, setDraft] = useState(null);
   const [draftError, setDraftError] = useState('');
-  const amountField = useRef(null);
   const categoryChoices = useMemo(() => [...new Set([
-    ...rows.filter((row) => row.type === 'expense').map((row) => row.category),
-    ...DEFAULT_PERSONAL_CATEGORIES
+    ...ENTRY_CATEGORIES,
+    ...rows.filter((row) => row.type === 'expense').map((row) => row.category)
   ])], [rows]);
   const walletChoices = useMemo(() => [...new Set(rows.map((row) => row.details?.wallet).filter(Boolean))], [rows]);
   const input = useRef(null);
@@ -116,10 +115,6 @@ export function PersonalView() {
     });
   }
 
-  React.useEffect(() => {
-    if (draft) amountField.current?.focus();
-  }, [draft?.id]);
-
   function saveExpense(e) {
     e.preventDefault();
     setDraftError('');
@@ -167,7 +162,7 @@ export function PersonalView() {
       `Spending: ${money(current.expense)}; income recorded in export: ${money(current.income)}`,
       ...(previous.count ? [`Previous month (${priorMonth(month)}): ${money(previous.expense)} spending`] : []),
       ...current.categories.map(([name, cents]) => `${name}: ${money(cents)}`),
-      'Spendee rows only. Transfers excluded. No helper groceries or subscription forecast added.'
+      'Personal records only. Transfers excluded. No helper groceries or subscription forecast added.'
     ];
     try {
       await navigator.clipboard.writeText(lines.join('\n'));
@@ -198,41 +193,10 @@ export function PersonalView() {
       {error && <p role="alert" className="personal-error">{error}</p>}
       {notice && <p role="status">{notice}</p>}
       {draft && (
-        <form className="personal-add" aria-label="Personal expense entry" onSubmit={saveExpense}>
-          <h3>{draft.id ? 'Edit personal expense' : 'New personal expense'}</h3>
-          <label>Amount (SGD)
-            <input ref={amountField} inputMode="decimal" placeholder="0.00" required maxLength={12} value={draft.amount}
-              onChange={(e) => setDraft({ ...draft, amount: e.target.value })} />
-          </label>
-          <label>Category
-            <input list="personal-category-suggestions" required maxLength={80} value={draft.category}
-              placeholder="Choose or type a category"
-              onChange={(e) => setDraft({ ...draft, category: e.target.value })} />
-            <datalist id="personal-category-suggestions">{categoryChoices.map((c) => <option key={c} value={c} />)}</datalist>
-          </label>
-          <div className="personal-actions" aria-label="Quick categories">
-            {categoryChoices.slice(0, 6).map((c) => (
-              <button className={draft.category === c ? 'btn btn-primary' : 'btn btn-secondary'} type="button" key={c}
-                aria-pressed={draft.category === c} onClick={() => setDraft({ ...draft, category: c })}>{c}</button>
-            ))}
-          </div>
-          <div className="personal-add-grid">
-            <label>Date <input type="date" required value={draft.date} onChange={(e) => setDraft({ ...draft, date: e.target.value })} /></label>
-            <label>Wallet (optional)
-              <input list="personal-wallet-suggestions" maxLength={80} value={draft.wallet}
-                onChange={(e) => setDraft({ ...draft, wallet: e.target.value })} />
-              <datalist id="personal-wallet-suggestions">{walletChoices.map((w) => <option key={w} value={w} />)}</datalist>
-            </label>
-          </div>
-          <label>Note (optional) <input maxLength={500} value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} /></label>
-          <label>Labels (optional) <input maxLength={160} value={draft.labels} onChange={(e) => setDraft({ ...draft, labels: e.target.value })} /></label>
-          {draftError && <p role="alert" className="personal-error">{draftError}</p>}
-          <p className="personal-muted">Log new spending here or in Spendee, not both. Manual entries cannot be matched to a later Spendee export.</p>
-          <div className="personal-actions">
-            <button type="submit" className="btn btn-primary">Save expense</button>
-            <button type="button" className="btn btn-secondary" onClick={() => setDraft(null)}>Cancel</button>
-          </div>
-        </form>
+        <ExpenseEntrySheet
+          draft={draft} categories={categoryChoices} wallets={walletChoices} error={draftError}
+          onChange={setDraft} onClose={() => setDraft(null)} onSave={saveExpense}
+        />
       )}
       {preview && plan && (
         <div className="personal-preview">
@@ -315,7 +279,7 @@ export function PersonalView() {
         })}
         {matching.length > visibleCount && <button className="btn btn-secondary" onClick={() => setVisibleCount((n) => n + PAGE_SIZE)}>Show more records</button>}
       </>}
-      {!rows.length && !preview && <p>No personal records yet. Choose a Spendee export to preview it first.</p>}
+      {!rows.length && !preview && <p>No personal records on this device yet. Choose Spendee CSV to bring in your history, or add your first expense.</p>}
     </section>
   );
 }
