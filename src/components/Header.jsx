@@ -60,7 +60,7 @@ export const Header = () => {
         </div>
         <div>
           <div className="app-title">Expenses Tracker</div>
-          <div className="app-subtitle">Personal spending and helper groceries</div>
+          <div className="app-subtitle">Personal spending and groceries</div>
         </div>
       </div>
 

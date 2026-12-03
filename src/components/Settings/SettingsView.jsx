@@ -4,6 +4,7 @@ import { DEFAULT_CATEGORIES, DEFAULT_CURRENCIES } from '../../data/initialData';
 import { exportDataAsJSON } from '../../utils/storage';
 import { CategoryIcon } from '../UI/CategoryIcon';
 import { CloudSyncPanel } from './CloudSyncPanel';
+import { SpendeeImportPanel } from '../Personal/SpendeeImportPanel';
 import {
   Settings,
   DollarSign,
@@ -429,7 +430,7 @@ export const SettingsView = () => {
         </div>
 
         <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)', marginBottom: '1.25rem' }}>
-          Import or export grocery transactions here. To import your Spendee history, open Personal Transactions.
+          Import or export grocery transactions here.
         </p>
 
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.85rem', marginBottom: '1rem' }}>
@@ -485,6 +486,8 @@ export const SettingsView = () => {
           </button>
         </div>
       </div>
+
+      <SpendeeImportPanel />
 
       {/* Data Management & Backups */}
       <div className="glass-panel">

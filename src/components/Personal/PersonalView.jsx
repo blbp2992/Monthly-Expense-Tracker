@@ -1,7 +1,8 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import { CalendarDays, TrendingDown, Wallet } from 'lucide-react';
 import { loadFromStorage, saveToStorage } from '../../utils/storage';
 import {
-  MAX_SPENDEE_BYTES, PERSONAL_STORAGE_KEY, createPersonalExpense, filterPersonalRecords, parseSpendeeCSV, planSpendeeImport,
+  PERSONAL_STORAGE_KEY, createPersonalExpense, filterPersonalRecords,
   personalMonthSummary, priorMonth, singaporeDate, singaporeMonth
 } from '../../utils/spendeeImport';
 import { ENTRY_CATEGORIES, ExpenseEntrySheet } from './ExpenseEntrySheet';
@@ -22,8 +23,6 @@ export function PersonalView({ view, onNavigate }) {
     const data = loadFromStorage(PERSONAL_STORAGE_KEY, []);
     return Array.isArray(data) ? data : [];
   });
-  const [preview, setPreview] = useState(null);
-  const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [month, setMonth] = useState(singaporeMonth);
@@ -38,11 +37,9 @@ export function PersonalView({ view, onNavigate }) {
     ...rows.filter((row) => row.type === 'expense').map((row) => row.category)
   ])], [rows]);
   const walletChoices = useMemo(() => [...new Set(rows.map((row) => row.details?.wallet).filter(Boolean))], [rows]);
-  const input = useRef(null);
   const months = useMemo(() => [...new Set([singaporeMonth(), ...rows.map(({ date }) => date.slice(0, 7))])].sort().reverse(), [rows]);
   const current = personalMonthSummary(rows, month);
   const previous = personalMonthSummary(rows, priorMonth(month));
-  const plan = useMemo(() => preview ? planSpendeeImport(rows, preview) : null, [rows, preview]);
   const matching = useMemo(() => filterPersonalRecords(rows, {
     month: allDates ? '' : month, category, query
   }), [rows, allDates, month, category, query]);
@@ -56,51 +53,6 @@ export function PersonalView({ view, onNavigate }) {
     setMonth(nextMonth);
     setCategory('');
     setVisibleCount(PAGE_SIZE);
-  }
-
-  async function openCSV(e) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setPreview(null);
-    setError('');
-    setNotice('');
-    setBusy(true);
-    try {
-      if (file.size > MAX_SPENDEE_BYTES) throw new Error('Select a CSV file no larger than 5 MB.');
-      const next = await parseSpendeeCSV(await file.text());
-      if (!next.length) throw new Error('This export does not contain any transactions.');
-      setPreview(next);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not read the CSV.');
-    } finally {
-      setBusy(false);
-      if (input.current) input.current.value = '';
-    }
-  }
-
-  function importCSV() {
-    const saved = loadFromStorage(PERSONAL_STORAGE_KEY, []);
-    if (!Array.isArray(saved)) {
-      setError('The personal ledger couldn’t be read. Nothing changed.');
-      return;
-    }
-    const { rows: next, added, enriched } = planSpendeeImport(saved, preview ?? []);
-    if (!added && !enriched) {
-      setRows(saved);
-      setNotice('These rows and their details are already in this browser’s personal ledger.');
-      setPreview(null);
-      return;
-    }
-    if (!saveToStorage(PERSONAL_STORAGE_KEY, next)) {
-      setError('Could not save in this browser. No import was applied. Keep your original CSV.');
-      return;
-    }
-    setRows(next);
-    const available = [...new Set(next.map(({ date }) => date.slice(0, 7)))].sort().reverse();
-    if (!saved.length) changeMonth(available.find((x) => x < singaporeMonth()) ?? available[0]);
-    setPreview(null);
-    setError('');
-    setNotice(`Added ${added} new records and restored details for ${enriched} existing records. Grocery records were not changed.`);
   }
 
   function openExpense(row = null) {
@@ -161,7 +113,7 @@ export function PersonalView({ view, onNavigate }) {
       `Spending: ${money(current.expense)}; income recorded in export: ${money(current.income)}`,
       ...(previous.count ? [`Previous month (${priorMonth(month)}): ${money(previous.expense)} spending`] : []),
       ...current.categories.map(([name, cents]) => `${name}: ${money(cents)}`),
-      'Personal records only. Transfers excluded. No helper groceries or subscription forecast added.'
+      'Personal records only. Transfers excluded. No groceries or subscription forecast added.'
     ];
     try {
       await navigator.clipboard.writeText(lines.join('\n'));
@@ -176,19 +128,14 @@ export function PersonalView({ view, onNavigate }) {
     <section className="glass-panel personal-view" aria-labelledby="personal-title">
       <div className="personal-heading">
         <div>
-          <p className="personal-kicker">Separate ledger · SGD</p>
           <h2 id="personal-title">{isDashboard ? 'Personal Dashboard' : 'Personal Transactions'}</h2>
-          <p>{isDashboard ? 'Review monthly personal spending in SGD.' : 'Browse individual records or import your Spendee history.'}</p>
+          <p>{isDashboard ? 'Review monthly personal spending in SGD.' : 'Browse, search and edit individual records.'}</p>
         </div>
         <div className="personal-actions">
           <button className="btn btn-primary" type="button" onClick={() => openExpense()}>+ Add expense</button>
-          <button className="btn btn-secondary" type="button" disabled={busy} onClick={() => input.current?.click()}>
-            {busy ? 'Reading CSV…' : 'Choose Spendee CSV'}
-          </button>
         </div>
-        <input ref={input} type="file" accept=".csv,text/csv" onChange={openCSV} hidden aria-label="Spendee CSV file" />
       </div>
-      <p className="personal-muted">Personal records are saved in this browser only. They do not sync to Firebase or go to an AI service. Import on your phone to see them there. Keep the original CSV as your backup.</p>
+      <p className="personal-muted">Personal records are saved only on this device.</p>
       {error && <p role="alert" className="personal-error">{error}</p>}
       {notice && <p role="status">{notice}</p>}
       {draft && (
@@ -197,16 +144,6 @@ export function PersonalView({ view, onNavigate }) {
           onChange={setDraft} onClose={() => setDraft(null)} onSave={saveExpense}
         />
       )}
-      {preview && plan && (
-        <div className="personal-preview">
-          <strong>Import preview</strong>
-          <p>{preview.length} rows read · {plan.added} new · {plan.enriched} to fill in · {preview.length - plan.added - plan.enriched} unchanged.</p>
-          <div className="personal-actions">
-            <button className="btn btn-primary" onClick={importCSV} disabled={!plan.added && !plan.enriched}>Save to Personal Expenses</button>
-            <button className="btn btn-secondary" onClick={() => setPreview(null)}>Cancel</button>
-          </div>
-        </div>
-      )}
       {isDashboard && !!rows.length && <>
         <div className="personal-actions">
           <label>Month <select value={month} onChange={(e) => changeMonth(e.target.value)}>
@@ -214,25 +151,29 @@ export function PersonalView({ view, onNavigate }) {
           </select></label>
           <button className="btn btn-secondary" onClick={copySummary} disabled={!current.count}>Copy summary for Puff</button>
         </div>
-        <div className="personal-stats">
-          <div><span>Personal spending</span><strong>{money(current.expense)}</strong></div>
-          <div><span>Income recorded</span><strong>{money(current.income)}</strong></div>
-          <div><span>Previous month spending</span><strong>{previous.count ? money(previous.expense) : 'No records'}</strong></div>
+        <div className="metrics-grid personal-metrics">
+          <PersonalMetric title="Personal spending" value={current.count ? money(current.expense) : 'No records'} Icon={TrendingDown} tone="expense" caption="Selected month" />
+          <PersonalMetric title="Previous month" value={previous.count ? money(previous.expense) : 'No records'} Icon={CalendarDays} tone="allowance" caption="Spending" />
+          <PersonalMetric title="Income recorded" value={current.count ? money(current.income) : 'No records'} Icon={Wallet} tone="income" caption="Selected month" />
         </div>
-        <h3>Where your money went</h3>
-        <ul className="personal-categories">
-          {current.categories.map(([name, cents]) => (
-            <li key={name}>
-              <button type="button" className="personal-category-link" onClick={() => {
-                setAllDates(false); setCategory(name); setQuery(''); setVisibleCount(PAGE_SIZE);
-                onNavigate('personal-transactions');
-              }}>{name}</button>
-              <strong>{money(cents)}</strong>
-            </li>
-          ))}
-        </ul>
-        {!current.count && <p className="personal-muted">No personal records for this month. Pick another month to see older spending.</p>}
-        <p className="personal-muted">Incomplete months can look lower. Transfers, helper groceries and upcoming subscriptions are not added to personal spending.</p>
+        {current.categories.length > 0 ? <section className="personal-breakdown">
+          <h3>Where your money went</h3>
+          <ul className="personal-categories personal-bars">
+            {current.categories.map(([name, cents]) => (
+              <li key={name}>
+                <button type="button" className="personal-category-link" onClick={() => {
+                  setAllDates(false); setCategory(name); setQuery(''); setVisibleCount(PAGE_SIZE);
+                  onNavigate('personal-transactions');
+                }}>{name}</button>
+                <strong>{money(cents)}</strong>
+                <div className="personal-bar-track" aria-hidden="true">
+                  <div style={{ width: `${current.expense ? cents / current.expense * 100 : 0}%` }} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section> : <p className="personal-muted">{current.count ? 'No spending recorded this month.' : 'No personal records for this month. Pick another month to see older records.'}</p>}
+        <p className="personal-muted">Incomplete months can look lower. Transfers and groceries are excluded from personal spending totals.</p>
         {recent.length > 0 && <>
           <h3>Recent transactions this month</h3>
           <ul className="personal-categories">
@@ -253,7 +194,7 @@ export function PersonalView({ view, onNavigate }) {
       </>}
       {!isDashboard && !!rows.length && <>
         <h3>Individual records</h3>
-        {missingDetails && <p className="personal-muted">Re-import your original CSV to fill in notes, time, wallet and labels for older imports without adding duplicate rows.</p>}
+        {missingDetails && <p className="personal-muted">Some older records are missing details. You can fill them in under Settings → Import past Spendee records.</p>}
         <div className="personal-actions personal-filters">
           <label><input type="checkbox" checked={allDates} onChange={(e) => {
             setAllDates(e.target.checked); setCategory(''); setVisibleCount(PAGE_SIZE);
@@ -301,7 +242,20 @@ export function PersonalView({ view, onNavigate }) {
         })}
         {matching.length > visibleCount && <button className="btn btn-secondary" onClick={() => setVisibleCount((n) => n + PAGE_SIZE)}>Show more records</button>}
       </>}
-      {!rows.length && !preview && <p>No personal records on this device yet. Choose Spendee CSV to bring in your history, or add your first expense.</p>}
+      {!rows.length && <p>No personal records on this device yet. Add your first expense to get started.</p>}
     </section>
+  );
+}
+
+function PersonalMetric({ title, value, Icon, tone, caption }) {
+  return (
+    <div className="metric-card">
+      <div className="metric-header">
+        <span className="metric-title">{title}</span>
+        <span className={`metric-icon-wrap metric-icon-${tone}`}><Icon size={18} aria-hidden="true" /></span>
+      </div>
+      <div className="metric-value">{value}</div>
+      <div className="metric-footer">{caption}</div>
+    </div>
   );
 }

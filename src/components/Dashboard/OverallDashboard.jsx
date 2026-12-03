@@ -18,7 +18,7 @@ export function OverallDashboard() {
       <div className="overall-ledgers">
         <button className="overall-ledger overall-groceries" onClick={() => setActiveTab('groceries')}>
           <ShoppingBasket size={20} aria-hidden="true" />
-          <span>Helper groceries</span>
+          <span>Groceries</span>
           <strong>{formatCurrency(monthlyMetrics.totalExpenses, currency.code, currency.symbol)}</strong>
           <small>Groceries Dashboard</small>
         </button>
