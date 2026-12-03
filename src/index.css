@@ -175,7 +175,11 @@ button, input, select, textarea {
 
 .main-content {
   flex: 1;
-  padding: 1.5rem 2rem 3rem;
+  min-width: 0;
+  padding: calc(1.5rem + env(safe-area-inset-top, 0px))
+    calc(2rem + env(safe-area-inset-right, 0px))
+    calc(3rem + env(safe-area-inset-bottom, 0px))
+    calc(2rem + env(safe-area-inset-left, 0px));
   display: flex;
   flex-direction: column;
   gap: 1.75rem;
@@ -363,6 +367,7 @@ button, input, select, textarea {
 /* Nav Tabs Bar */
 .nav-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
   background: var(--glass-bg);
@@ -370,6 +375,7 @@ button, input, select, textarea {
   border-radius: var(--radius-lg);
   border: 1px solid var(--border-subtle);
   width: fit-content;
+  max-width: 100%;
 }
 
 .nav-tab {
@@ -1088,9 +1094,21 @@ button, input, select, textarea {
 /* Responsive adjustments */
 @media (max-width: 768px) {
   .main-content {
-    padding: 1rem;
-    gap: 1.25rem;
+    /* Home Screen launches draw underneath the iOS status bar. */
+    padding: calc(0.75rem + env(safe-area-inset-top, 0px))
+      calc(0.75rem + env(safe-area-inset-right, 0px))
+      calc(1.25rem + env(safe-area-inset-bottom, 0px))
+      calc(0.75rem + env(safe-area-inset-left, 0px));
+    gap: 1rem;
   }
+
+  /* Keep the decorative glow within the viewport. */
+  body::before, body::after {
+    max-width: 100vw;
+  }
+
+  body::before { left: 0; }
+  body::after { right: 0; }
 
   .header-wrapper {
     flex-direction: column;
@@ -1110,6 +1128,58 @@ button, input, select, textarea {
   .item-table th,
   .item-table td {
     padding: 0.7rem 0.45rem;
+  }
+}
+
+@media (max-width: 560px) {
+  .header-wrapper {
+    min-width: 0;
+    padding: 0.9rem;
+    gap: 0.75rem;
+    margin-bottom: 0;
+  }
+
+  .logo-icon-badge { flex: 0 0 44px; }
+  .header-actions { justify-content: flex-start; gap: 0.5rem; }
+  .header-actions .btn { min-height: 44px; padding: 0.55rem 0.75rem; }
+  .header-actions .btn-icon { width: 44px; height: 44px; }
+  .month-navigator { justify-content: center; min-width: 0; }
+  .current-month-display { min-width: 0; }
+  .month-nav-btn { flex: 0 0 36px; min-height: 40px; }
+  .month-nav-btn svg { flex-shrink: 0; }
+
+  .nav-bar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.25rem;
+    align-items: stretch;
+    width: 100%;
+  }
+
+  .nav-tab {
+    min-width: 0;
+    min-height: 44px;
+    padding: 0.45rem 0.55rem;
+    gap: 0.4rem;
+    font-size: 0.82rem;
+    line-height: 1.15;
+    text-align: left;
+  }
+
+  .nav-tab svg { flex-shrink: 0; }
+  .nav-tab span { min-width: 0; overflow-wrap: anywhere; }
+
+  .modal-overlay {
+    padding: calc(0.65rem + env(safe-area-inset-top, 0px))
+      calc(0.65rem + env(safe-area-inset-right, 0px))
+      calc(0.65rem + env(safe-area-inset-bottom, 0px))
+      calc(0.65rem + env(safe-area-inset-left, 0px));
+  }
+
+  .modal-content {
+    min-width: 0;
+    max-height: 100%;
+    padding: 1rem;
   }
 }
 
