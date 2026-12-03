@@ -1,29 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Expenses Tracker</title>
   <defs>
-    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" style="stop-color:#1e1b4b"/>
-      <stop offset="100%" style="stop-color:#0f172a"/>
+    <linearGradient id="navy" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1b3657"/>
+      <stop offset="1" stop-color="#0a1629"/>
     </linearGradient>
-    <linearGradient id="card" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" style="stop-color:#818cf8"/>
-      <stop offset="100%" style="stop-color:#6366f1"/>
-    </linearGradient>
-    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" style="stop-color:#c084fc"/>
-      <stop offset="100%" style="stop-color:#a855f7"/>
+    <linearGradient id="mint" x1="154" y1="128" x2="365" y2="371" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#c4fbe3"/>
+      <stop offset="1" stop-color="#69e2b7"/>
     </linearGradient>
   </defs>
-  <!-- Background -->
-  <rect width="512" height="512" rx="108" fill="url(#bg)"/>
-  <!-- Card shape -->
-  <rect x="96" y="148" width="320" height="200" rx="24" fill="url(#card)" opacity="0.9"/>
-  <!-- Card stripe -->
-  <rect x="96" y="192" width="320" height="40" fill="url(#accent)" opacity="0.6"/>
-  <!-- Dollar coin -->
-  <circle cx="380" cy="320" r="56" fill="url(#accent)" opacity="0.95"/>
-  <text x="380" y="342" text-anchor="middle" font-family="Arial, sans-serif" font-weight="bold" font-size="64" fill="#1e1b4b">$</text>
-  <!-- Chip -->
-  <rect x="136" y="240" width="56" height="40" rx="6" fill="#fbbf24" opacity="0.85"/>
-  <line x1="164" y1="240" x2="164" y2="280" stroke="#d97706" stroke-width="2" opacity="0.5"/>
-  <line x1="136" y1="260" x2="192" y2="260" stroke="#d97706" stroke-width="2" opacity="0.5"/>
+  <path fill="url(#navy)" d="M0 0h512v512H0z"/>
+  <path fill="#071527" opacity=".35" transform="translate(0 12)" d="M160 113h192a24 24 0 0 1 24 24v229c0 8-9 12-15 7l-19-16-28 23-29-23-29 23-29-23-29 23-28-23-19 16c-6 5-15 1-15-7V137a24 24 0 0 1 24-24Z"/>
+  <path fill="url(#mint)" d="M160 113h192a24 24 0 0 1 24 24v229c0 8-9 12-15 7l-19-16-28 23-29-23-29 23-29-23-29 23-28-23-19 16c-6 5-15 1-15-7V137a24 24 0 0 1 24-24Z"/>
+  <path fill="none" stroke="#276b61" stroke-width="14" stroke-linecap="round" d="M180 172h91m-91 39h58"/>
+  <path fill="none" stroke="#143f47" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" d="m198 277 37 37 78-86"/>
 </svg>

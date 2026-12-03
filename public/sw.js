@@ -1,11 +1,12 @@
 // Expenses Tracker - Service Worker
 // Cache-first for static assets, network-first for navigation
 
-const CACHE_NAME = 'expenses-tracker-v3';
+const CACHE_NAME = 'expenses-tracker-v4';
 const STATIC_ASSETS = [
   '/Monthly-Expense-Tracker/',
   '/Monthly-Expense-Tracker/manifest.json',
-  '/Monthly-Expense-Tracker/icon.svg',
+  '/Monthly-Expense-Tracker/icon.svg?v=receipt',
+  '/Monthly-Expense-Tracker/apple-touch-icon.png',
 ];
 
 // Install: pre-cache the app shell
