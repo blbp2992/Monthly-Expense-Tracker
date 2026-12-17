@@ -199,3 +199,25 @@ export const createCollectionSync = ({ uid, name, spec, onRemote, onStatus, onEr
 
   return { push, stop: unsubscribe };
 };
+
+// Personal history is append-only. Never diff a partial cache into deletes.
+export function watchPersonal(uid, receive, fail) {
+  return onSnapshot(userCollection(uid, 'personalVersions'), { includeMetadataChanges: true }, snap => {
+    if (snap.metadata.fromCache || snap.metadata.hasPendingWrites) {
+      receive(null, snap.metadata.fromCache);
+      return;
+    }
+    receive(snap.docs.map(d => ({ ...d.data(), key: d.id })));
+  }, fail);
+}
+
+export async function uploadPersonal(uid, records) {
+  const { db, auth } = getServices();
+  const ref = userCollection(uid, 'personalVersions');
+  for (let i = 0; i < records.length; i += 100) {
+    if (auth.currentUser?.uid !== uid) throw Error('Account changed.');
+    const batch = writeBatch(db);
+    for (const {key, ...data} of records.slice(i, i + 100)) batch.set(doc(ref, key), data);
+    await batch.commit();
+  }
+}

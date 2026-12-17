@@ -4,6 +4,7 @@ import { Cloud, LogIn, LogOut, UserPlus, AlertCircle } from 'lucide-react';
 
 export const SYNC_STATUS_LABELS = {
   'not-configured': { label: 'Not set up', color: 'var(--text-muted)' },
+  local: { label: 'Device only', color: 'var(--text-muted)' },
   loading: { label: 'Loading…', color: 'var(--text-muted)' },
   'signed-out': { label: 'Signed out', color: 'var(--text-muted)' },
   syncing: { label: 'Syncing…', color: 'var(--primary)' },
@@ -14,6 +15,7 @@ export const SYNC_STATUS_LABELS = {
 
 export const CloudSyncPanel = () => {
   const {
+    personal,
     cloudConfigured,
     cloudUser,
     cloudStatus,
@@ -55,7 +57,7 @@ export const CloudSyncPanel = () => {
         </div>
         {cloudUser && (
           <span className="badge-tag" style={{ color: status.color, fontWeight: 600 }}>
-            {status.label}
+            Groceries · {status.label}
           </span>
         )}
       </div>
@@ -73,7 +75,7 @@ export const CloudSyncPanel = () => {
       {cloudConfigured && cloudUser && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
           <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-            Signed in as <strong style={{ color: 'var(--text-main)' }}>{cloudUser.email}</strong>. Transactions,
+            Signed in as <strong style={{ color: 'var(--text-main)' }}>{cloudUser.email}</strong>. Grocery transactions,
             categories, budgets, recurring bills and remembered item categories sync across every device
             signed in to this account. Your Gemini API key stays on each device.
           </p>
@@ -100,6 +102,27 @@ export const CloudSyncPanel = () => {
         </div>
       )}
 
+      <section style={{marginTop: '1rem', display: 'grid', gap: '0.65rem'}}>
+        <h3>Personal Expenses</h3>
+        {personal.problem && <p role="alert">{personal.problem}</p>}
+        {personal.ready && <p>{personal.rows.length} records · {personal.enabled ? personal.status : 'Device only'}</p>}
+        {cloudUser && personal.ready && !personal.enabled && <>
+          <p>Export a JSON backup first on each device. Merge this device’s personal history, including notes, wallets, imported records and deleted versions, with {cloudUser.email}. Other signed-in devices must opt in too.</p>
+          <button className="btn btn-primary" disabled={busy} onClick={() => {
+            if (window.confirm('Merge personal history with ' + cloudUser.email + '? Confirm that you saved your backup and this is the right account.')) run(personal.enable);
+          }}>Enable personal sync</button>
+        </>}
+        {personal.enabled && <p aria-live="polite">Last successful personal sync · {personal.last ? new Date(personal.last).toLocaleString() : 'Not yet confirmed'}</p>}
+        {(personal.enabled || personal.problem) && <button className="btn btn-secondary" onClick={personal.refresh}>Refresh personal expenses</button>}
+        {personal.conflicts.map(choices => <div key={choices[0].row.id}>
+          <strong>Review conflicting versions</strong>
+          <p>Only the first version counts. Choose which to keep. Earlier versions remain in history.</p>
+          {choices.map(({ key, row, deleted }) => <button className="btn btn-secondary" style={{whiteSpace:'normal', overflowWrap:'anywhere', marginBlock:4}} key={key} disabled={busy}
+            onClick={() => run(() => personal.edit(row, key, deleted, true))}>
+            {deleted ? 'Keep deletion' : 'Keep'} · {row.date} · {row.type} · {row.category} · SGD {(row.cents / 100).toFixed(2)} · {[row.details?.wallet, row.details?.note, row.details?.labels, row.details?.author].filter(Boolean).join(' · ')}
+          </button>)}
+        </div>)}
+      </section>
       {cloudConfigured && cloudStatus === 'signed-out' && (
         <form
           onSubmit={(e) => {
@@ -110,7 +133,7 @@ export const CloudSyncPanel = () => {
         >
           <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
             Sign in with the same account on your Mac and iPhone to keep them in sync. On first sign-in,
-            data already on this device is added to your account.
+            grocery data is added to your account. Enable personal sync separately.
           </p>
           <div className="form-row">
             <div className="form-group">

@@ -2,13 +2,11 @@ import React from 'react';
 import { ShoppingBasket, Wallet } from 'lucide-react';
 import { useExpense } from '../../context/ExpenseContext';
 import { formatCurrency, getMonthName } from '../../utils/formatters';
-import { loadFromStorage } from '../../utils/storage';
-import { personalMonthSummary, PERSONAL_STORAGE_KEY } from '../../utils/spendeeImport';
+import { personalMonthSummary } from '../../utils/spendeeImport';
 
 export function OverallDashboard() {
-  const { selectedMonth, selectedYear, monthlyMetrics, currency, setActiveTab } = useExpense();
-  const stored = loadFromStorage(PERSONAL_STORAGE_KEY, []);
-  const personal = personalMonthSummary(Array.isArray(stored) ? stored : [], `${selectedYear}-${selectedMonth}`);
+  const { selectedMonth, selectedYear, monthlyMetrics, currency, personal: ledger, setActiveTab } = useExpense();
+  const personal = personalMonthSummary(ledger.rows, `${selectedYear}-${selectedMonth}`);
   return (
     <section className="glass-panel overall-view" aria-labelledby="overall-title">
       <div className="ledger-heading">
@@ -29,7 +27,7 @@ export function OverallDashboard() {
           <small>Personal Dashboard</small>
         </button>
       </div>
-      <p className="overall-note">These are separate ledgers, not a combined total. Personal totals only include records on this device.</p>
+      <p className="overall-note">Groceries and Personal Expenses have separate totals. {ledger.enabled ? 'Personal sync · ' + ledger.status : 'Personal sync is off on this device.'}</p>
     </section>
   );
 }

@@ -33,12 +33,14 @@ export const Header = ({ onAddPersonal }) => {
     setIsFileImportOpen,
     cloudConfigured,
     cloudUser,
-    cloudStatus,
+    cloudStatus: groceryStatus,
+    personal,
     setActiveTab,
     activeTab
   } = useExpense();
 
   const personalView = activeTab.startsWith('personal-');
+  const cloudStatus = personalView && cloudUser ? (personal.enabled ? personal.status : 'local') : groceryStatus;
   const showGroceryActions = ['groceries', 'transactions', 'categories', 'analytics', 'budgets', 'subscriptions'].includes(activeTab);
 
   const handleOpenAddModal = () => {
@@ -101,10 +103,10 @@ export const Header = ({ onAddPersonal }) => {
           <button
             className="btn-icon"
             onClick={() => setActiveTab('settings')}
-            title={cloudUser ? `Cloud sync: ${SYNC_STATUS_LABELS[cloudStatus]?.label}` : 'Cloud sync: signed out'}
+            title={cloudUser ? `${personalView ? 'Personal' : 'Groceries'} sync: ${SYNC_STATUS_LABELS[cloudStatus]?.label}` : 'Cloud sync: signed out'}
             style={{ color: SYNC_STATUS_LABELS[cloudStatus]?.color }}
           >
-            {!cloudUser || cloudStatus === 'offline' || cloudStatus === 'error' ? (
+            {!cloudUser || cloudStatus === 'local' || cloudStatus === 'offline' || cloudStatus === 'error' ? (
               <CloudOff size={19} />
             ) : cloudStatus === 'syncing' ? (
               <RefreshCw size={19} />

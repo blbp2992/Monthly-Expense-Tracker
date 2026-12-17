@@ -1,16 +1,12 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { FileSpreadsheet } from 'lucide-react';
 import { useExpense } from '../../context/ExpenseContext';
-import { loadFromStorage, saveToStorage } from '../../utils/storage';
-import { MAX_SPENDEE_BYTES, PERSONAL_STORAGE_KEY, parseSpendeeCSV, planSpendeeImport } from '../../utils/spendeeImport';
+import { MAX_SPENDEE_BYTES, parseSpendeeCSV, planSpendeeImport } from '../../utils/spendeeImport';
 import './personal.css';
 
 export function SpendeeImportPanel() {
-  const { setActiveTab } = useExpense();
-  const [rows, setRows] = useState(() => {
-    const data = loadFromStorage(PERSONAL_STORAGE_KEY, []);
-    return Array.isArray(data) ? data : [];
-  });
+  const { setActiveTab, personal } = useExpense();
+  const { rows } = personal;
   const [preview, setPreview] = useState(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
@@ -38,33 +34,26 @@ export function SpendeeImportPanel() {
     }
   }
 
-  function importCSV() {
-    const saved = loadFromStorage(PERSONAL_STORAGE_KEY, []);
-    if (!Array.isArray(saved)) {
-      setError('The personal ledger couldn’t be read. Nothing changed.');
-      return;
-    }
-    const { rows: next, added, enriched } = planSpendeeImport(saved, preview ?? []);
-    if (!added && !enriched) {
-      setRows(saved);
-      setNotice('These rows and their details are already in this browser’s personal ledger.');
+  async function importCSV() {
+    if (!preview || busy) return;
+    setBusy(true);
+    try {
+      const { added, enriched } = plan;
+      await personal.importRows(preview);
       setPreview(null);
-      return;
+      setError('');
+      setNotice(`Added ${added} new records and restored details for ${enriched} existing records. Grocery records were not changed.`);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
     }
-    if (!saveToStorage(PERSONAL_STORAGE_KEY, next)) {
-      setError('Could not save in this browser. No import was applied. Keep your original CSV.');
-      return;
-    }
-    setRows(next);
-    setPreview(null);
-    setError('');
-    setNotice(`Added ${added} new records and restored details for ${enriched} existing records. Grocery records were not changed.`);
   }
 
   return (
     <details className="glass-panel personal-import">
       <summary><FileSpreadsheet size={18} aria-hidden="true" /> Import past Spendee records</summary>
-      <p className="personal-muted">Use this for old history only. For new purchases, use Add Transaction. Imported records stay on this device and do not change Groceries.</p>
+      <p className="personal-muted">Use this for old history only. For new purchases, use Add Transaction. Imports follow your Personal sync setting and do not change Groceries.</p>
       <div className="personal-actions">
         <button className="btn btn-secondary" type="button" disabled={busy} onClick={() => input.current?.click()}>
           {busy ? 'Reading CSV…' : 'Choose Spendee CSV'}
@@ -79,7 +68,7 @@ export function SpendeeImportPanel() {
           <strong>Import preview</strong>
           <p>{preview.length} rows read · {plan.added} new · {plan.enriched} to fill in · {preview.length - plan.added - plan.enriched} unchanged.</p>
           <div className="personal-actions">
-            <button className="btn btn-primary" onClick={importCSV} disabled={!plan.added && !plan.enriched}>Save to Personal Expenses</button>
+            <button className="btn btn-primary" onClick={importCSV} disabled={busy || (!plan.added && !plan.enriched)}>Save to Personal Expenses</button>
             <button className="btn btn-secondary" onClick={() => setPreview(null)}>Cancel</button>
           </div>
         </div>

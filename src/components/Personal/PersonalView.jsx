@@ -1,9 +1,8 @@
-import React, { forwardRef, useImperativeHandle, useMemo, useState } from 'react';
+import React, { forwardRef, useRef, useImperativeHandle, useMemo, useState } from 'react';
 import { CalendarDays, TrendingDown, Wallet } from 'lucide-react';
 import { useExpense } from '../../context/ExpenseContext';
-import { loadFromStorage, saveToStorage } from '../../utils/storage';
 import {
-  PERSONAL_STORAGE_KEY, createPersonalExpense, filterPersonalRecords,
+  createPersonalExpense, filterPersonalRecords,
   personalMonthSummary, priorMonth, singaporeDate, singaporeMonth
 } from '../../utils/spendeeImport';
 import { ENTRY_CATEGORIES, ExpenseEntrySheet } from './ExpenseEntrySheet';
@@ -22,12 +21,9 @@ const money = (cents) => new Intl.NumberFormat('en-SG', {
 export const PersonalView = forwardRef(function PersonalView({ view, onNavigate }, ref) {
   const isDashboard = view === 'dashboard';
   const isAnalysis = view === 'analysis';
-  const { selectedYear, selectedMonth } = useExpense();
+  const { selectedYear, selectedMonth, personal } = useExpense();
   const dashboardMonth = `${selectedYear}-${selectedMonth}`;
-  const [rows, setRows] = useState(() => {
-    const data = loadFromStorage(PERSONAL_STORAGE_KEY, []);
-    return Array.isArray(data) ? data : [];
-  });
+  const { rows } = personal;
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [month, setMonth] = useState(singaporeMonth);
@@ -35,6 +31,7 @@ export const PersonalView = forwardRef(function PersonalView({ view, onNavigate 
   const [query, setQuery] = useState('');
   const [allDates, setAllDates] = useState(true);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const saving = useRef(false);
   const [draft, setDraft] = useState(null);
   const [draftError, setDraftError] = useState('');
   const categoryChoices = useMemo(() => [...new Set([
@@ -63,7 +60,7 @@ export const PersonalView = forwardRef(function PersonalView({ view, onNavigate 
   function openExpense(row = null) {
     setDraftError('');
     setDraft(row ? {
-      id: row.id, amount: (row.cents / 100).toFixed(2), date: row.date, category: row.category,
+      id: row.id, revision: personal.heads.get(row.id)[0].key, amount: (row.cents / 100).toFixed(2), date: row.date, category: row.category,
       note: row.details?.note ?? '', wallet: row.details?.wallet ?? '', labels: row.details?.labels ?? ''
     } : {
       id: null, amount: '', date: singaporeDate(), category: '', note: '',
@@ -73,19 +70,14 @@ export const PersonalView = forwardRef(function PersonalView({ view, onNavigate 
 
   useImperativeHandle(ref, () => ({ openNew: () => openExpense() }));
 
-  function saveExpense(e) {
+  async function saveExpense(e) {
     e.preventDefault();
+    if (saving.current) return;
+    saving.current = true;
     setDraftError('');
     try {
       const entry = createPersonalExpense(draft, draft.id);
-      const saved = loadFromStorage(PERSONAL_STORAGE_KEY, []);
-      if (!Array.isArray(saved)) throw new Error('The personal ledger couldn’t be read.');
-      if (draft.id && !saved.some((row) => row.id === draft.id && row.details?.source === 'manual')) {
-        throw new Error('This manual record is no longer in the ledger.');
-      }
-      const next = draft.id ? saved.map((row) => row.id === draft.id ? entry : row) : [entry, ...saved];
-      if (!saveToStorage(PERSONAL_STORAGE_KEY, next)) throw new Error('Could not save on this device. Nothing changed.');
-      setRows(next);
+      await personal.edit(entry, draft.revision);
       changeMonth(entry.date.slice(0, 7));
       setAllDates(false);
       setQuery('');
@@ -97,22 +89,19 @@ export const PersonalView = forwardRef(function PersonalView({ view, onNavigate 
         : result);
     } catch (err) {
       setDraftError(err instanceof Error ? err.message : 'Could not save this expense.');
+    } finally {
+      saving.current = false;
     }
   }
 
-  function removeManualExpense(row) {
-    if (row.details?.source !== 'manual' || !window.confirm('Delete this personal expense?')) return;
-    const saved = loadFromStorage(PERSONAL_STORAGE_KEY, []);
-    if (!Array.isArray(saved)) {
-      setError('The personal ledger couldn’t be read. Nothing changed.');
+  async function removeManualExpense(row) {
+    if (row.details?.source !== 'manual' || !window.confirm('Remove this personal expense from the ledger and synced devices? Its history is retained.')) return;
+    try {
+      await personal.edit(row, personal.heads.get(row.id)[0].key, true);
+    } catch (err) {
+      setError(err.message);
       return;
     }
-    const next = saved.filter((item) => item.id !== row.id);
-    if (!saveToStorage(PERSONAL_STORAGE_KEY, next)) {
-      setError('Could not delete from this browser. Nothing changed.');
-      return;
-    }
-    setRows(next);
     if (draft?.id === row.id) setDraft(null);
     setNotice('Personal expense deleted.');
   }
@@ -129,7 +118,10 @@ export const PersonalView = forwardRef(function PersonalView({ view, onNavigate 
           onNavigate('personal-transactions');
         }}>View transactions</button>}
       </div>
-      <p className="personal-muted">Personal records are saved only on this device.</p>
+      <p className="personal-muted">Logged records: {rows.length} · {personal.enabled ? 'Personal sync: ' + personal.status : 'Device only · Set up personal sync in Settings'}</p>
+      {personal.problem && <p role="alert">{personal.problem}</p>}
+      {personal.repeats.size > 0 && <p role="status">{personal.repeats.size} manual records have exact matches. Review possible duplicates in Personal Transactions. All are counted.</p>}
+      {personal.conflicts.length > 0 && <p role="alert">Conflicting changes saved. Review them in Settings. Only one version of each purchase counts.</p>}
       {error && <p role="alert" className="personal-error">{error}</p>}
       {notice && <p role="status">{notice}</p>}
       {draft && (
@@ -200,7 +192,7 @@ export const PersonalView = forwardRef(function PersonalView({ view, onNavigate 
           return (
             <details key={row.id} className="personal-record">
               <summary>
-                <span><strong>{d?.note || row.category}</strong><small>{row.date} · {row.category} · {row.type}</small></span>
+                <span><strong>{d?.note || row.category}</strong><small>{personal.repeats.has(row.id) && 'Possible duplicate · '}{row.date} · {row.category} · {row.type}</small></span>
                 <strong>{money(signed)}</strong>
               </summary>
               <dl>

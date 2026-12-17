@@ -21,7 +21,7 @@ import { ToastContainer } from './components/UI/ToastContainer';
 import { UpdateBanner } from './components/UI/UpdateBanner';
 
 const MainApp = () => {
-  const { activeTab, setActiveTab } = useExpense();
+  const { activeTab, setActiveTab, cloudUser } = useExpense();
   const personalEntry = useRef(null);
   const personalView = { 'personal-dashboard': 'dashboard', 'personal-analysis': 'analysis', 'personal-transactions': 'transactions' }[activeTab];
 
@@ -72,9 +72,9 @@ const MainApp = () => {
 
         {activeTab === 'analytics' && <section className="ledger-page"><h2>Groceries Analysis</h2><DeepAnalytics /></section>}
 
-        {personalView && <PersonalView ref={personalEntry} view={personalView} onNavigate={setActiveTab} />}
+        {personalView && <PersonalView key={cloudUser?.uid || 'local'} ref={personalEntry} view={personalView} onNavigate={setActiveTab} />}
 
-        {activeTab === 'settings' && <SettingsView />}
+        {activeTab === 'settings' && <SettingsView key={cloudUser?.uid || 'local'} />}
       </main>
 
       {/* Global Modals & Notifications */}

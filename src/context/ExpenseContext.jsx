@@ -1,3 +1,4 @@
+import { usePersonal } from '../sync/usePersonal';
 import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
 import { DEFAULT_CATEGORIES, DEFAULT_CURRENCIES } from '../data/initialData';
 import { loadFromStorage, saveToStorage } from '../utils/storage';
@@ -140,6 +141,8 @@ export const ExpenseProvider = ({ children }) => {
     },
     addToast
   );
+
+  const personal = usePersonal(cloud.cloudUser, cloud.cloudStatus === 'loading');
 
   // Sync to Storage
   useEffect(() => {
@@ -531,7 +534,7 @@ export const ExpenseProvider = ({ children }) => {
     setBudgets({});
     setWeeklyBudget(0);
     setSubscriptions([]);
-    addToast('All expense data cleared', 'info');
+    addToast('Grocery data cleared', 'info');
   };
 
   // Receipt item category learning
@@ -692,6 +695,7 @@ export const ExpenseProvider = ({ children }) => {
         importBackupData,
         itemCategoryMemory,
         ...cloud,
+        personal,
         rememberItemCategories,
         applyItemCategoryMemory,
         updateReceiptItemCategory,

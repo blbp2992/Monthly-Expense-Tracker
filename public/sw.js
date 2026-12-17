@@ -1,7 +1,7 @@
 // Expenses Tracker - Service Worker
 // Cache-first for static assets, network-first for navigation
 
-const CACHE_NAME = 'expenses-tracker-v4';
+const CACHE_NAME = 'expenses-tracker-v5';
 const STATIC_ASSETS = [
   '/Monthly-Expense-Tracker/',
   '/Monthly-Expense-Tracker/manifest.json',

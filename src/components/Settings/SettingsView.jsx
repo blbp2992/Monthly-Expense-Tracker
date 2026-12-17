@@ -68,6 +68,7 @@ export const SettingsView = () => {
     categoryUsage,
     clearAllData,
     importBackupData,
+    personal,
     itemCategoryMemory,
     cloudUser,
     addToast
@@ -112,8 +113,10 @@ export const SettingsView = () => {
   };
 
   const handleExportBackup = () => {
+    if (!personal.ready && !window.confirm('Personal records are unavailable. Export just Groceries?')) return;
     const fullState = {
-      version: '1.0',
+      version: '2.0',
+      ...(personal.ready ? personal.backup() : {}),
       exportedAt: new Date().toISOString(),
       transactions,
       categories,
@@ -124,7 +127,7 @@ export const SettingsView = () => {
       itemCategoryMemory
     };
     exportDataAsJSON(fullState);
-    addToast('Backup file downloaded');
+    addToast('Backup download requested. Check your saved file.');
   };
 
   const handleExportAllCSV = () => {
@@ -150,18 +153,21 @@ export const SettingsView = () => {
     if (!file) return;
 
     const reader = new FileReader();
-    reader.onload = (event) => {
+    reader.onload = async (event) => {
       try {
         const parsed = JSON.parse(event.target.result);
-        if (parsed.transactions || parsed.categories) {
+        const hasPersonal = 'personalExpenses' in parsed;
+        const hasGroceries = Array.isArray(parsed.transactions) && Array.isArray(parsed.categories);
+        if (!hasGroceries && !hasPersonal) throw Error('Invalid backup.');
+        if (hasPersonal && await personal.restore(parsed)) addToast('Personal backup merged.');
+        if (hasGroceries && window.confirm('Replace groceries, budgets and bills with this backup on all synced devices? Cancel to leave them unchanged.')) {
           importBackupData(parsed);
-        } else {
-          addToast('Invalid Expenses Tracker backup file', 'error');
         }
       } catch (err) {
-        addToast('Error reading backup file', 'error');
+        addToast(err.message || 'Error reading backup file', 'error');
       }
     };
+    e.target.value = '';
     reader.readAsText(file);
   };
 
@@ -494,23 +500,23 @@ export const SettingsView = () => {
         <div className="panel-header">
           <div className="panel-title">
             <ShieldCheck size={20} color="var(--primary)" />
-            <span>Groceries Backup & Storage</span>
+            <span>Backup & Storage</span>
           </div>
         </div>
 
         <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)', marginBottom: '1.25rem' }}>
-          The JSON backup includes grocery transactions, categories, budgets and recurring bills. It does not include Personal Expenses.
+          Save a private JSON backup on each device before merging. Includes Groceries and Personal Expenses, notes and revision history, including deleted versions. Personal restore adds missing IDs only. Grocery replacement is separate.
         </p>
 
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.85rem' }}>
           <button className="btn btn-secondary" onClick={handleExportBackup}>
             <Download size={16} />
-            <span>Export Groceries JSON Backup</span>
+            <span>{personal.ready ? 'Export JSON Backup' : 'Export Groceries Only'}</span>
           </button>
 
           <label className="btn btn-secondary" style={{ cursor: 'pointer' }}>
             <Upload size={16} />
-            <span>Restore Groceries JSON Backup</span>
+            <span>Restore JSON Backup</span>
             <input
               type="file"
               accept=".json"
@@ -525,8 +531,8 @@ export const SettingsView = () => {
               if (
                 window.confirm(
                   cloudUser
-                    ? 'Clear all transactions, budgets, and subscriptions? You are signed in to cloud sync, so this also deletes them from your other devices.'
-                    : 'Are you sure you want to clear all transactions, budgets, and subscriptions?'
+                    ? 'Clear grocery transactions, budgets, and subscriptions? You are signed in to cloud sync, so this also deletes them from your other devices.'
+                    : 'Are you sure you want to clear grocery transactions, budgets, and subscriptions?'
                 )
               ) {
                 clearAllData();
@@ -534,7 +540,7 @@ export const SettingsView = () => {
             }}
           >
             <Trash2 size={16} />
-            <span>Clear All Data</span>
+            <span>Clear Grocery Data</span>
           </button>
         </div>
       </div>

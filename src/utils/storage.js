@@ -23,18 +23,17 @@ export const saveToStorage = (key, value) => {
 };
 
 export const exportDataAsJSON = (stateData) => {
-  const jsonString = `data:text/json;charset=utf-8,${encodeURIComponent(
-    JSON.stringify(stateData, null, 2)
-  )}`;
+  const url = URL.createObjectURL(new Blob([JSON.stringify(stateData)], { type: 'application/json' }));
   const downloadAnchor = document.createElement('a');
-  downloadAnchor.setAttribute('href', jsonString);
+  downloadAnchor.setAttribute('href', url);
   downloadAnchor.setAttribute(
     'download',
-    `expenses_tracker_backup_${new Date().toISOString().slice(0, 10)}.json`
+    `expenses_tracker_backup_${new Date().toISOString().replace(/[:.]/g, '-')}.json`
   );
   document.body.appendChild(downloadAnchor);
   downloadAnchor.click();
   downloadAnchor.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
 };
 
 export const exportTransactionsAsCSV = (transactions, categories, filename) => {
